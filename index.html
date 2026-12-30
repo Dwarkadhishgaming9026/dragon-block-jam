@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Dragon Block Jam: Portal & Boss Escape</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: radial-gradient(circle at top, #1e1b4b 0%, #060913 100%); font-family: sans-serif; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: space-between; }
+  #top-bar { width: 100%; max-width: 480px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 6px; background: rgba(255,255,255,0.06); border-bottom: 1px solid rgba(255,255,255,0.12); }
+  .stat-box { flex: 1; display: flex; flex-direction: column; align-items: center; background: rgba(0,0,0,0.42); padding: 5px 6px; border-radius: 12px; border: 1px solid rgba(129,140,248,0.35); }
+  .stat-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.8px; color: #a5b4fc; font-weight: 800; }
+  .stat-val { font-size: 17px; font-weight: 900; color: #fff; margin-top: 1px; }
+  #timer-val.danger { color: #ff4d4d; animation: pulse 0.5s infinite alternate; }
+  @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.15); } }
+  #dragon-wrap { width: 100%; max-width: 440px; padding: 6px 14px 0; display: flex; flex-direction: column; align-items: center; }
+  #dragon-status { font-size: 12px; font-weight: 900; letter-spacing: 0.5px; color: #fbbf24; margin-bottom: 4px; text-shadow: 0 0 8px rgba(251,191,36,0.5); }
+  #dragon-track { width: 100%; height: 10px; background: rgba(255,255,255,0.12); border-radius: 99px; overflow: hidden; border: 1px solid rgba(251,191,36,0.4); }
+  #dragon-fill { width: 0%; height: 100%; background: linear-gradient(90deg, #f59e0b, #ef4444, #fde047); transition: width 0.25s; }
+  #game-wrap { flex: 1; width: 100%; max-width: 480px; display: flex; align-items: center; justify-content: center; padding: 6px; position: relative; }
+  canvas { border-radius: 18px; box-shadow: 0 15px 40px rgba(0,0,0,0.8), 0 0 24px rgba(99,102,241,0.3); touch-action: none; }
+  #powerups { width: 100%; max-width: 480px; padding: 8px 12px 14px; display: flex; justify-content: space-around; gap: 8px; background: rgba(255,255,255,0.05); border-top: 1px solid rgba(255,255,255,0.12); }
+  .pwr-btn { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 9px 4px; border-radius: 14px; border: none; background: linear-gradient(145deg, #312e81, #1e1b4b); color: #fff; font-weight: 800; font-size: 11px; position: relative; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
+  .pwr-btn.active-mode { background: linear-gradient(145deg, #dc2626, #991b1b); box-shadow: 0 0 18px #ef4444; }
+  .pwr-icon { font-size: 20px; margin-bottom: 2px; }
+  .ad-badge { position: absolute; top: -5px; right: -3px; background: #10b981; color: #042f2e; font-size: 9px; font-weight: 900; padding: 2px 5px; border-radius: 6px; }
+  .overlay { position: fixed; inset: 0; background: rgba(5,8,18,0.88); backdrop-filter: blur(8px); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 50; padding: 20px; text-align: center; }
+  .overlay.show { display: flex; }
+  .modal-card { background: linear-gradient(160deg, #1e1b4b, #0f172a); border: 2px solid rgba(129,140,248,0.5); border-radius: 24px; padding: 24px 18px; max-width: 370px; width: 100%; box-shadow: 0 20px 50px rgba(0,0,0,0.85); }
+  .modal-title { font-size: 25px; font-weight: 900; margin-bottom: 6px; color: #fde047; }
+  .modal-sub { font-size: 14px; color: #cbd5e1; margin-bottom: 16px; line-height: 1.4; }
+  .theme-row { display: flex; gap: 6px; margin-bottom: 16px; }
+  .theme-btn { flex: 1; padding: 8px 4px; border-radius: 12px; background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.15); color: #fff; font-size: 11px; font-weight: 800; }
+  .theme-btn.sel { border-color: #fde047; background: rgba(250,204,21,0.2); }
+  .btn-main { width: 100%; padding: 13px; border-radius: 14px; border: none; background: linear-gradient(90deg, #10b981, #059669); color: #fff; font-size: 17px; font-weight: 900; margin-bottom: 8px; }
+  .btn-sec { width: 100%; padding: 11px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.08); color: #fff; font-size: 14px; font-weight: 700; }
+  #ad-sim-box { position: fixed; inset: 0; background: #000; z-index: 100; display: none; flex-direction: column; align-items: center; justify-content: center; }
+  #ad-sim-box.show { display: flex; }
+</style>
+</head>
+<body>
+<div id="top-bar">
+  <div class="stat-box"><span class="stat-label">Level</span><span class="stat-val" id="level-val">1</span></div>
+  <div class="stat-box"><span class="stat-label">Time</span><span class="stat-val" id="timer-val">60s</span></div>
+  <div class="stat-box"><span class="stat-label">Coins</span><span class="stat-val" id="coins-val" style="color:#fde047;">0 🪙</span></div>
+  <button onclick="resetLevel()" style="background:rgba(255,255,255,0.14);border:none;color:#fff;width:40px;height:40px;border-radius:12px;font-size:19px;">↻</button>
+</div>
+<div id="dragon-wrap">
+  <div id="dragon-status">🐉 DRAGON FIRE: 0 / 3 COMBO</div>
+  <div id="dragon-track"><div id="dragon-fill"></div></div>
+</div>
+<div id="game-wrap"><canvas id="gameCanvas"></canvas></div>
+<div id="powerups">
+  <button class="pwr-btn" onclick="triggerPowerup('freeze')"><span class="ad-badge">AD</span><span class="pwr-icon">❄️</span><span>+30s Time</span></button>
+  <button class="pwr-btn" id="hammer-btn" onclick="triggerPowerup('hammer')"><span class="ad-badge">AD</span><span class="pwr-icon">🔨</span><span>Dragon Smash</span></button>
+  <button class="pwr-btn" onclick="triggerPowerup('magnet')"><span class="ad-badge">AD</span><span class="pwr-icon">🧲</span><span>Color Clear</span></button>
+</div>
+<div class="overlay show" id="start-overlay"><div class="modal-card">
+  <div style="font-size:46px;margin-bottom:6px;">🐉🌀🔥</div>
+  <div class="modal-title">DRAGON BLOCK JAM</div>
+  <div class="modal-sub">Slide blocks to Dragon Gates, use Magic Portals, and defeat Dragon Bosses across INFINITE levels!</div>
+  <div class="theme-row">
+    <div class="theme-btn sel" onclick="pickTheme(0)">💎 Neon Gem<br>FREE</div>
+    <div class="theme-btn" onclick="pickTheme(1)">👑 Royal Gold<br>200 🪙</div>
+    <div class="theme-btn" onclick="pickTheme(2)">🌋 Lava Dragon<br>500 🪙</div>
+  </div>
+  <button class="btn-main" onclick="startGame()">PLAY LEVEL <span id="start-lvl-num">1</span> ➔</button>
+</div></div>
+<div class="overlay" id="win-overlay"><div class="modal-card">
+  <div style="font-size:48px;margin-bottom:6px;">🏆🐉</div>
+  <div class="modal-title" id="win-title">LEVEL CLEARED!</div>
+  <div class="modal-sub" id="win-stats">+30 Coins Earned!</div>
+  <button class="btn-main" onclick="nextLevel()">NEXT INFINITE LEVEL ➔</button>
+</div></div>
+<div class="overlay" id="lose-overlay"><div class="modal-card">
+  <div style="font-size:48px;margin-bottom:6px;">⏳💥</div>
+  <div class="modal-title" id="lose-title">TIME'S UP!</div>
+  <div class="modal-sub">Watch a quick ad for +30 Seconds & Defuse Bombs!</div>
+  <button class="btn-main" onclick="reviveWithAd()">🎬 +30 SEC FREE REVIVE</button>
+  <button class="btn-sec" onclick="resetLevel()">↻ Retry Level</button>
+</div></div>
+<div id="ad-sim-box"><div style="font-size:40px;margin-bottom:10px;">🎬</div><div style="font-size:18px;font-weight:800;">Rewarded Ad Playing...</div><div style="color:#94a3b8;margin-top:4px;" id="ad-countdown">Reward in 2s</div></div>
+<script>
+  const canvas = document.getElementById('gameCanvas'), ctx = canvas.getContext('2d');
+const COLORS = [
+  { main: '#ef4444', light: '#fca5a5', dark: '#991b1b' },
+  { main: '#3b82f6', light: '#93c5fd', dark: '#1e40af' },
+  { main: '#10b981', light: '#6ee7b7', dark: '#065f46' },
+  { main: '#f59e0b', light: '#fde047', dark: '#92400e' },
+  { main: '#a855f7', light: '#d8b4fe', dark: '#581c87' }
+];
+const BOARD_THEMES = [
+  { frame: '#0f172a', board: '#1e293b', border: '#6366f1', cost: 0 },
+  { frame: '#271a06', board: '#3b280c', border: '#f59e0b', cost: 200 },
+  { frame: '#290909', board: '#3f1111', border: '#ef4444', cost: 500 }
+];
+let level = parseInt(localStorage.getItem('dbj_inf_lvl') || '1', 10);
+let coins = parseInt(localStorage.getItem('dbj_inf_coins') || '0', 10);
+let unlockedThemes = JSON.parse(localStorage.getItem('dbj_inf_th') || '[true,false,false]');
+let activeTheme = 0;
+document.getElementById('level-val').textContent = level;
+document.getElementById('coins-val').textContent = coins + ' 🪙';
+document.getElementById('start-lvl-num').textContent = level;
+function refreshThemes() {
+  const btns = document.querySelectorAll('.theme-btn');
+  const names = ['💎 Neon Gem', '👑 Royal Gold', '🌋 Lava Dragon'];
+  BOARD_THEMES.forEach((t, i) => {
+    btns[i].classList.toggle('sel', i === activeTheme);
+    btns[i].innerHTML = names[i] + '<br>' + (unlockedThemes[i] ? 'ACTIVE' : t.cost + ' 🪙');
+  });
+}
+refreshThemes();
+function pickTheme(i) {
+  if (unlockedThemes[i]) { activeTheme = i; refreshThemes(); playTone(520, 'sine', 0.1); }
+  else if (coins >= BOARD_THEMES[i].cost) {
+    coins -= BOARD_THEMES[i].cost; unlockedThemes[i] = true; activeTheme = i;
+    localStorage.setItem('dbj_inf_coins', coins); localStorage.setItem('dbj_inf_th', JSON.stringify(unlockedThemes));
+    document.getElementById('coins-val').textContent = coins + ' 🪙';
+    refreshThemes(); playTone(780, 'triangle', 0.25);
+  }
+}
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playTone(freq, type, dur, vol = 0.15) {
+  try {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + dur);
+  } catch (e) {}
+}
+let gridCols = 6, gridRows = 6, cellSize = 52, pad = 26;
+let blocks = [], gates = [], portals = [], particles = [], fireballs = [];
+let draggingBlock = null, dragOffsetX = 0, dragOffsetY = 0;
+let timeLeft = 60, timerInterval = null, gameActive = false, hammerMode = false;
+let comboCount = 0, dragonFireActive = false, isBossLevel = false, bossMaxHP = 5, bossHP = 5, portalCooldown = 0;
+function resizeCanvas() {
+  const wrap = document.getElementById('game-wrap');
+  const size = Math.min(Math.min(wrap.clientWidth - 14, 420), Math.min(wrap.clientHeight - 14, 460));
+  pad = Math.floor(size * 0.065);
+  cellSize = Math.floor((size - pad * 2) / gridCols);
+  canvas.width = cellSize * gridCols + pad * 2;
+  canvas.height = cellSize * gridRows + pad * 2;
+}
+window.addEventListener('resize', resizeCanvas);
+function generateInfiniteLevel(lvl) {
+  isBossLevel = (lvl % 5 === 0);
+  gridCols = lvl < 3 ? 5 : 6;
+  gridRows = lvl < 3 ? 5 : 6;
+  resizeCanvas();
+  const numColors = Math.min(2 + Math.floor(lvl / 3), COLORS.length);
+  const activeColors = [];
+  for (let i = 0; i < numColors; i++) activeColors.push((lvl + i) % COLORS.length);
+  gates = [];
+  const sides = ['top', 'bottom', 'left', 'right'];
+  activeColors.forEach((cIdx, idx) => {
+    const side = sides[idx % 4], len = 2;
+    const maxStart = (side === 'top' || side === 'bottom' ? gridCols : gridRows) - len;
+    const pos = Math.floor(((idx * 2 + lvl) % (maxStart + 1)));
+    gates.push({ side, pos, len, colorIdx: cIdx });
+  });
+  const occ = Array.from({ length: gridRows }, () => Array(gridCols).fill(false));
+  blocks = [];
+  const targetBlocks = Math.min(4 + Math.floor(lvl * 0.65), gridCols * gridRows - 7);
+  let idCounter = 1;
+  for (let attempt = 0; attempt < 160 && blocks.length < targetBlocks; attempt++) {
+    const cIdx = activeColors[attempt % activeColors.length];
+    const shapes = [[1,1], [2,1], [1,2]];
+    if (lvl >= 5) shapes.push([2,2]);
+    const [bw, bh] = shapes[Math.floor(Math.random() * shapes.length)];
+    const gx = Math.floor(Math.random() * (gridCols - bw + 1));
+    const gy = Math.floor(Math.random() * (gridRows - bh + 1));
+    let free = true;
+    for (let r = gy; r < gy + bh; r++) for (let c = gx; c < gx + bw; c++) if (occ[r][c]) free = false;
+    if (!free) continue;
+    for (let r = gy; r < gy + bh; r++) for (let c = gx; c < gx + bw; c++) occ[r][c] = true;
+    const isIce = lvl >= 4 && blocks.length >= 2 && Math.random() < 0.22;
+    const isBomb = !isIce && lvl >= 6 && blocks.length >= 3 && Math.random() < 0.16;
+    blocks.push({
+      id: idCounter++, gx, gy, bw, bh,
+      px: pad + gx * cellSize, py: pad + gy * cellSize,
+      colorIdx: cIdx, ice: isIce ? 2 : 0, bomb: isBomb ? 18 : 0
+    });
+  }
+  blocks.forEach(b => {
+    if (!gates.some(g => g.colorIdx === b.colorIdx)) gates.push({ side: 'top', pos: 1, len: 2, colorIdx: b.colorIdx });
+  });
+  portals = [];
+  if (lvl >= 3) {
+    const emptyCells = [];
+    for (let r = 1; r < gridRows - 1; r++) for (let c = 1; c < gridCols - 1; c++) if (!occ[r][c]) emptyCells.push({ gx: c, gy: r });
+    if (emptyCells.length >= 2) portals.push(emptyCells[0], emptyCells[emptyCells.length - 1]);
+  }
+  bossMaxHP = blocks.length; bossHP = bossMaxHP;
+  comboCount = 0; dragonFireActive = false;
+  updateDragonUI();
+  timeLeft = Math.max(48, 75 - Math.floor(lvl / 5) * 2);
+  document.getElementById('timer-val').textContent = timeLeft + 's';
+}
+  function updateDragonUI() {
+  const status = document.getElementById('dragon-status'), fill = document.getElementById('dragon-fill');
+  if (isBossLevel) {
+    fill.style.width = Math.max(0, (bossHP / bossMaxHP) * 100) + '%';
+    status.textContent = `🐲 BOSS DRAGON HP: ${bossHP} / ${bossMaxHP} (FIREBALL ATTACK!)`;
+    status.style.color = '#f87171';
+  } else {
+    fill.style.width = Math.min((comboCount / 3) * 100, 100) + '%';
+    status.textContent = dragonFireActive ? '🔥 DRAGON FIRE ACTIVE! (2X COINS + ICE MELT)' : `🐉 DRAGON FIRE: ${comboCount} / 3 COMBO`;
+    status.style.color = dragonFireActive ? '#ef4444' : '#fbbf24';
+  }
+}
+function startGame() {
+  document.getElementById('start-overlay').classList.remove('show');
+  generateInfiniteLevel(level);
+  gameActive = true;
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    if (!gameActive) return;
+    timeLeft--;
+    const tv = document.getElementById('timer-val');
+    tv.textContent = timeLeft + 's';
+    tv.classList.toggle('danger', timeLeft <= 12);
+    blocks.forEach(b => {
+      if (b.bomb > 0) {
+        b.bomb--;
+        if (b.bomb <= 0) {
+          gameActive = false; playTone(120, 'sawtooth', 0.5);
+          document.getElementById('lose-title').textContent = '💣 BOMB EXPLODED!';
+          document.getElementById('lose-overlay').classList.add('show');
+        }
+      }
+    });
+    if (timeLeft <= 0 && gameActive) {
+      gameActive = false; playTone(150, 'sawtooth', 0.5);
+      document.getElementById('lose-title').textContent = "⏳ TIME'S UP!";
+      document.getElementById('lose-overlay').classList.add('show');
+    }
+  }, 1000);
+}
+function resetLevel() {
+  document.getElementById('lose-overlay').classList.remove('show');
+  document.getElementById('win-overlay').classList.remove('show');
+  hammerMode = false; document.getElementById('hammer-btn').classList.remove('active-mode');
+  startGame();
+}
+function nextLevel() {
+  level++; localStorage.setItem('dbj_inf_lvl', level);
+  document.getElementById('level-val').textContent = level;
+  document.getElementById('win-overlay').classList.remove('show');
+  startGame();
+}
+function showRewardedAd(cb) {
+  gameActive = false;
+  const box = document.getElementById('ad-sim-box'), cd = document.getElementById('ad-countdown');
+  box.classList.add('show'); let sec = 2; cd.textContent = 'Reward in ' + sec + 's';
+  const iv = setInterval(() => {
+    sec--;
+    if (sec > 0) cd.textContent = 'Reward in ' + sec + 's';
+    else { clearInterval(iv); box.classList.remove('show'); gameActive = true; cb(); }
+  }, 1000);
+}
+function reviveWithAd() {
+  document.getElementById('lose-overlay').classList.remove('show');
+  showRewardedAd(() => {
+    timeLeft += 30; blocks.forEach(b => { if (b.bomb > 0) b.bomb = 25; });
+    document.getElementById('timer-val').textContent = timeLeft + 's';
+    playTone(520, 'sine', 0.3);
+  });
+}
+function triggerPowerup(type) {
+  if (!gameActive || blocks.length === 0) return;
+  if (type === 'freeze') showRewardedAd(() => { timeLeft += 30; document.getElementById('timer-val').textContent = timeLeft + 's'; playTone(600, 'sine', 0.3); });
+  else if (type === 'hammer') showRewardedAd(() => { hammerMode = true; document.getElementById('hammer-btn').classList.add('active-mode'); playTone(440, 'triangle', 0.2); });
+  else if (type === 'magnet') showRewardedAd(() => { const tc = blocks[0].colorIdx; blocks.filter(b => b.colorIdx === tc).forEach(b => clearBlock(b)); });
+}
+function spawnParticles(x, y, color, count = 20) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2, s = 2 + Math.random() * 5;
+    particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, color, size: 4 + Math.random() * 4 });
+  }
+}
+function clearBlock(b) {
+  const col = COLORS[b.colorIdx], cx = b.px + (b.bw * cellSize) / 2, cy = b.py + (b.bh * cellSize) / 2;
+  spawnParticles(cx, cy, col.main, 24);
+  if (isBossLevel) fireballs.push({ x: cx, y: cy, tx: canvas.width / 2, ty: 10, life: 1 });
+  playTone(523, 'sine', 0.14); setTimeout(() => playTone(660, 'sine', 0.18), 65);
+  blocks = blocks.filter(item => item.id !== b.id);
+  comboCount++; if (comboCount >= 3) dragonFireActive = true;
+  if (isBossLevel) bossHP = blocks.length;
+  blocks.forEach(rem => { if (rem.ice > 0) { rem.ice -= dragonFireActive ? 2 : 1; if (rem.ice < 0) rem.ice = 0; } });
+  updateDragonUI();
+  coins += (dragonFireActive ? 10 : 5) * b.bw; localStorage.setItem('dbj_inf_coins', coins);
+  document.getElementById('coins-val').textContent = coins + ' 🪙';
+  if (blocks.length === 0) {
+    gameActive = false;
+    const bossBonus = isBossLevel ? 100 : 25;
+    coins += bossBonus; localStorage.setItem('dbj_inf_coins', coins);
+    document.getElementById('coins-val').textContent = coins + ' 🪙';
+    setTimeout(() => {
+      playTone(784, 'triangle', 0.4);
+      document.getElementById('win-title').textContent = isBossLevel ? '🐲 BOSS DEFEATED!' : '🏆 LEVEL CLEARED!';
+      document.getElementById('win-stats').textContent = `Level ${level} Complete! Bonus: +${bossBonus} 🪙`;
+      document.getElementById('win-overlay').classList.add('show');
+    }, 320);
+  }
+}
+function getPos(e) { const r = canvas.getBoundingClientRect(), t = e.touches ? e.touches[0] : e; return { x: t.clientX - r.left, y: t.clientY - r.top }; }
+canvas.addEventListener('mousedown', onDown); window.addEventListener('mousemove', onMove); window.addEventListener('mouseup', onUp);
+canvas.addEventListener('touchstart', onDown, { passive: false }); window.addEventListener('touchmove', onMove, { passive: false }); window.addEventListener('touchend', onUp);
+function onDown(e) {
+  if (!gameActive) return;
+  const p = getPos(e);
+  for (let i = blocks.length - 1; i >= 0; i--) {
+    const b = blocks[i], w = b.bw * cellSize, h = b.bh * cellSize;
+    if (p.x >= b.px && p.x <= b.px + w && p.y >= b.py && p.y <= b.py + h) {
+      if (hammerMode) { hammerMode = false; document.getElementById('hammer-btn').classList.remove('active-mode'); clearBlock(b); return; }
+      if (b.ice > 0) { playTone(200, 'square', 0.1); return; }
+      draggingBlock = b; dragOffsetX = p.x - b.px; dragOffsetY = p.y - b.py; break;
+    }
+  }
+}
+function collides(tx, ty, b) {
+  const m = 4, x1 = tx + m, y1 = ty + m, x2 = tx + b.bw * cellSize - m, y2 = ty + b.bh * cellSize - m;
+  for (const o of blocks) {
+    if (o.id === b.id) continue;
+    if (x1 < o.px + o.bw * cellSize - m && x2 > o.px + m && y1 < o.py + o.bh * cellSize - m && y2 > o.py + m) return true;
+  }
+  return false;
+}
+function checkGateExit(b) {
+  const gx = Math.round((b.px - pad) / cellSize), gy = Math.round((b.py - pad) / cellSize);
+  for (const g of gates) {
+    if (g.colorIdx !== b.colorIdx) continue;
+    if (g.side === 'top' && gy <= 0 && b.py < pad - cellSize * 0.25 && gx >= g.pos && gx + b.bw <= g.pos + g.len) return true;
+    if (g.side === 'bottom' && gy + b.bh >= gridRows && b.py + b.bh * cellSize > pad + gridRows * cellSize + cellSize * 0.25 && gx >= g.pos && gx + b.bw <= g.pos + g.len) return true;
+    if (g.side === 'left' && gx <= 0 && b.px < pad - cellSize * 0.25 && gy >= g.pos && gy + b.bh <= g.pos + g.len) return true;
+    if (g.side === 'right' && gx + b.bw >= gridCols && b.px + b.bw * cellSize > pad + gridCols * cellSize + cellSize * 0.25 && gy >= g.pos && gy + b.bh <= g.pos + g.len) return true;
+  }
+  return false;
+}
+function onMove(e) {
+  if (!draggingBlock || !gameActive) return;
+  e.preventDefault();
+  const p = getPos(e);
+  let tx = Math.max(pad - cellSize * 0.45, Math.min(pad + (gridCols - draggingBlock.bw) * cellSize + cellSize * 0.45, p.x - dragOffsetX));
+  let ty = Math.max(pad - cellSize * 0.45, Math.min(pad + (gridRows - draggingBlock.bh) * cellSize + cellSize * 0.45, p.y - dragOffsetY));
+  const dx = (tx - draggingBlock.px) / 8, dy = (ty - draggingBlock.py) / 8;
+  for (let s = 0; s < 8; s++) {
+    if (!collides(draggingBlock.px + dx, draggingBlock.py, draggingBlock)) draggingBlock.px += dx;
+    if (!collides(draggingBlock.px, draggingBlock.py + dy, draggingBlock)) draggingBlock.py += dy;
+  }
+  if (portals.length === 2 && draggingBlock.bw === 1 && draggingBlock.bh === 1 && portalCooldown <= 0) {
+    const gx = Math.round((draggingBlock.px - pad) / cellSize), gy = Math.round((draggingBlock.py - pad) / cellSize);
+    portals.forEach((pt, idx) => {
+      if (pt.gx === gx && pt.gy === gy) {
+        const dest = portals[1 - idx], dpx = pad + dest.gx * cellSize, dpy = pad + dest.gy * cellSize;
+        if (!collides(dpx, dpy, draggingBlock)) {
+          draggingBlock.px = dpx; draggingBlock.py = dpy; draggingBlock = null; portalCooldown = 30;
+          spawnParticles(dpx + cellSize / 2, dpy + cellSize / 2, '#c084fc', 18); playTone(880, 'sine', 0.2);
+        }
+      }
+    });
+  }
+  if (draggingBlock && checkGateExit(draggingBlock)) { const ex = draggingBlock; draggingBlock = null; clearBlock(ex); }
+}
+function onUp() {
+  if (!draggingBlock) return;
+  const gx = Math.max(0, Math.min(gridCols - draggingBlock.bw, Math.round((draggingBlock.px - pad) / cellSize)));
+  const gy = Math.max(0, Math.min(gridRows - draggingBlock.bh, Math.round((draggingBlock.py - pad) / cellSize)));
+  draggingBlock.gx = gx; draggingBlock.gy = gy; draggingBlock.px = pad + gx * cellSize; draggingBlock.py = pad + gy * cellSize;
+  draggingBlock = null;
+}
+let animTick = 0;
+function render() {
+  requestAnimationFrame(render); animTick++;
+  if (portalCooldown > 0) portalCooldown--;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const th = BOARD_THEMES[activeTheme];
+  ctx.fillStyle = th.frame; ctx.beginPath(); ctx.roundRect(0, 0, canvas.width, canvas.height, 18); ctx.fill();
+  ctx.lineWidth = 4; ctx.strokeStyle = isBossLevel ? '#ef4444' : th.border; ctx.stroke();
+  const bw = gridCols * cellSize, bh = gridRows * cellSize;
+  ctx.fillStyle = th.board; ctx.beginPath(); ctx.roundRect(pad, pad, bw, bh, 12); ctx.fill();
+    for (let r = 0; r < gridRows; r++) for (let c = 0; c < gridCols; c++) {
+    ctx.fillStyle = (r + c) % 2 === 0 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.14)';
+    ctx.beginPath(); ctx.roundRect(pad + c * cellSize + 3, pad + r * cellSize + 3, cellSize - 6, cellSize - 6, 8); ctx.fill();
+  }
+  portals.forEach(pt => {
+    const cx = pad + pt.gx * cellSize + cellSize / 2, cy = pad + pt.gy * cellSize + cellSize / 2;
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(animTick * 0.06);
+    ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, cellSize * 0.34, 0, Math.PI * 1.5); ctx.stroke();
+    ctx.restore();
+  });
+  gates.forEach(g => {
+    const col = COLORS[g.colorIdx]; ctx.fillStyle = col.main; ctx.beginPath();
+    if (g.side === 'top') ctx.roundRect(pad + g.pos * cellSize + 4, 4, g.len * cellSize - 8, pad - 6, 6);
+    if (g.side === 'bottom') ctx.roundRect(pad + g.pos * cellSize + 4, pad + bh + 2, g.len * cellSize - 8, pad - 6, 6);
+    if (g.side === 'left') ctx.roundRect(4, pad + g.pos * cellSize + 4, pad - 6, g.len * cellSize - 8, 6);
+    if (g.side === 'right') ctx.roundRect(pad + bw + 2, pad + g.pos * cellSize + 4, pad - 6, g.len * cellSize - 8, 6);
+    ctx.fill();
+  });
+  blocks.forEach(b => {
+    const col = COLORS[b.colorIdx], x = b.px + 4, y = b.py + 4, w = b.bw * cellSize - 8, h = b.bh * cellSize - 8;
+    const grad = ctx.createLinearGradient(x, y, x, y + h);
+    grad.addColorStop(0, col.light); grad.addColorStop(0.3, col.main); grad.addColorStop(1, col.dark);
+    ctx.fillStyle = grad; ctx.beginPath(); ctx.roundRect(x, y, w, h, 12); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(x + 2, y + 2, w - 4, h - 4, 10); ctx.stroke();
+    ctx.font = `bold ${Math.floor(cellSize * 0.35)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (b.ice > 0) {
+      ctx.fillStyle = 'rgba(186,230,253,0.75)'; ctx.beginPath(); ctx.roundRect(x, y, w, h, 12); ctx.fill();
+      ctx.fillStyle = '#0369a1'; ctx.fillText('❄️' + b.ice, x + w / 2, y + h / 2);
+    } else if (b.bomb > 0) {
+      ctx.fillStyle = '#fff'; ctx.fillText('💣' + b.bomb, x + w / 2, y + h / 2);
+    } else {
+      ctx.fillStyle = '#fff'; ctx.fillText('🐉', x + w / 2, y + h / 2);
+    }
+  });
+  for (let i = fireballs.length - 1; i >= 0; i--) {
+    const f = fireballs[i]; f.x += (f.tx - f.x) * 0.15; f.y += (f.ty - f.y) * 0.15; f.life -= 0.05;
+    if (f.life <= 0) { fireballs.splice(i, 1); continue; }
+    ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.arc(f.x, f.y, 10, 0, Math.PI * 2); ctx.fill();
+  }
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i]; p.x += p.vx; p.y += p.vy; p.life -= 0.03;
+    if (p.life <= 0) { particles.splice(i, 1); continue; }
+    ctx.save(); ctx.globalAlpha = p.life; ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  }
+}
+resizeCanvas(); render();
+</script>
+</body>
+</html>
