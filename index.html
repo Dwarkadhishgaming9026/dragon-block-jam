@@ -3,454 +3,406 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Magic Potion Sort 3D: Dragon Alchemy</title>
+<title>Magic Potion Sort 3D: Royal Alchemy</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
-  html, body {
-    width: 100%; height: 100%; overflow: hidden;
-    background: radial-gradient(ellipse at top, #3b0764 0%, #17082e 48%, #06030f 100%);
-    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-    color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-  }
-  #top-bar {
-    width: 100%; max-width: 480px; padding: 12px 14px;
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    background: linear-gradient(180deg, rgba(255,255,255,0.1), rgba(255,255,255,0.03));
-    border-bottom: 1.5px solid rgba(216,180,254,0.25);
-    box-shadow: 0 6px 20px rgba(0,0,0,0.45);
-  }
-  .stat-pill {
-    flex: 1; background: linear-gradient(180deg, rgba(15,10,35,0.85), rgba(8,5,20,0.95));
-    border: 1.5px solid rgba(216,180,254,0.45);
-    border-radius: 16px; padding: 6px 10px; text-align: center;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 4px 10px rgba(0,0,0,0.4);
-  }
-  .stat-lbl { font-size: 9px; font-weight: 800; color: #e9d5ff; text-transform: uppercase; letter-spacing: 1px; }
-  .stat-num { font-size: 18px; font-weight: 900; color: #fff; margin-top: 1px; text-shadow: 0 2px 6px rgba(0,0,0,0.7); }
-  #top-btns { display: flex; gap: 6px; }
-  .icon-btn {
-    width: 44px; height: 44px; border-radius: 14px;
-    border: 1.5px solid rgba(255,255,255,0.28);
-    background: linear-gradient(180deg, rgba(255,255,255,0.18), rgba(255,255,255,0.06));
-    color: #fff; font-size: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.4);
-  }
-  #sub-banner {
-    width: 100%; max-width: 440px; text-align: center; padding: 7px 12px 0;
-    font-size: 12px; font-weight: 900; color: #fde047; letter-spacing: 0.6px;
-    text-shadow: 0 0 12px rgba(250,204,21,0.65);
-  }
-  #game-wrap {
-    flex: 1; width: 100%; max-width: 480px;
-    display: flex; align-items: center; justify-content: center; position: relative;
-  }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #070312; font-family: sans-serif; color: #fff; }
+  #scene-box { position: fixed; inset: 0; width: 100%; height: 100%; }
   canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-  #bottom-bar {
-    width: 100%; max-width: 480px; padding: 10px 14px 16px;
-    display: flex; justify-content: space-around; gap: 10px;
-    background: linear-gradient(0deg, rgba(0,0,0,0.6), rgba(255,255,255,0.04));
-    border-top: 1.5px solid rgba(216,180,254,0.25);
-  }
-  .pwr-btn {
-    flex: 1; display: flex; flex-direction: column; align-items: center;
-    padding: 9px 6px; border-radius: 16px; border: 1.5px solid rgba(216,180,254,0.35);
-    background: linear-gradient(180deg, #581c87, #2e1065);
-    color: #fff; font-size: 11px; font-weight: 900; position: relative;
-    box-shadow: 0 6px 16px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.3);
-  }
-  .pwr-icon { font-size: 22px; margin-bottom: 2px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6)); }
-  .badge {
-    position: absolute; top: -6px; right: -4px;
-    background: linear-gradient(90deg, #10b981, #34d399);
-    color: #022c22; font-size: 9px; font-weight: 900;
-    padding: 2px 6px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.6);
-  }
-  .overlay {
-    position: fixed; inset: 0; background: rgba(5,2,16,0.88);
-    backdrop-filter: blur(10px); display: none; flex-direction: column;
-    align-items: center; justify-content: center; z-index: 50; padding: 20px; text-align: center;
-  }
-  .overlay.show { display: flex; }
-  .card {
-    background: linear-gradient(165deg, #3b0764, #14082b 60%, #090514);
-    border: 2px solid rgba(233,213,255,0.55); border-radius: 26px;
-    padding: 24px 18px; max-width: 375px; width: 100%;
-    box-shadow: 0 24px 60px rgba(0,0,0,0.9), inset 0 1px 0 rgba(255,255,255,0.25);
-  }
-  .card h1 { font-size: 25px; font-weight: 900; color: #fde047; margin-bottom: 6px; text-shadow: 0 0 14px rgba(250,204,21,0.5); }
-  .card p { font-size: 13px; color: #e2e8f0; margin-bottom: 16px; line-height: 1.45; }
-  .flask-row { display: flex; gap: 6px; margin-bottom: 16px; }
-  .flask-opt {
-    flex: 1; padding: 9px 4px; border-radius: 14px;
-    background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.18);
-    font-size: 11px; font-weight: 800; color: #fff;
-  }
-  .flask-opt.sel { border-color: #fde047; background: rgba(250,204,21,0.22); box-shadow: 0 0 14px rgba(250,204,21,0.35); }
-  .btn-go {
-    width: 100%; padding: 14px; border-radius: 16px; border: none;
-    background: linear-gradient(90deg, #10b981, #059669);
-    color: #fff; font-size: 17px; font-weight: 900; margin-bottom: 8px;
-    box-shadow: 0 8px 22px rgba(16,185,129,0.5);
-  }
-  #ad-box {
-    position: fixed; inset: 0; background: #000; z-index: 99;
-    display: none; flex-direction: column; align-items: center; justify-content: center;
-  }
-  #ad-box.show { display: flex; }
+  #hud-top { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); width: 94%; max-width: 480px; z-index: 10; display: flex; gap: 8px; align-items: center; }
+  .pill { flex: 1; background: rgba(15, 8, 36, 0.88); border: 1.5px solid rgba(250, 204, 21, 0.55); border-radius: 16px; padding: 6px 10px; text-align: center; box-shadow: 0 6px 18px rgba(0,0,0,0.6); }
+  .pill-lbl { font-size: 9px; font-weight: 800; color: #fde047; text-transform: uppercase; letter-spacing: 1px; }
+  .pill-val { font-size: 18px; font-weight: 900; color: #fff; }
+  .btn-ico { width: 44px; height: 44px; border-radius: 14px; border: 1.5px solid rgba(250,204,21,0.5); background: rgba(30, 15, 65, 0.9); color: #fff; font-size: 20px; }
+  #hint-txt { position: fixed; top: 72px; left: 50%; transform: translateX(-50%); width: 92%; text-align: center; z-index: 10; font-size: 12px; font-weight: 900; color: #fde047; text-shadow: 0 2px 8px #000; pointer-events: none; }
+  #hud-bot { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); width: 94%; max-width: 480px; z-index: 10; display: flex; gap: 10px; }
+  .pwr { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 9px 6px; border-radius: 16px; border: 1.5px solid rgba(250,204,21,0.5); background: linear-gradient(180deg, #581c87, #2e1065); color: #fff; font-size: 11px; font-weight: 900; position: relative; box-shadow: 0 6px 18px rgba(0,0,0,0.7); }
+  .pwr span.ico { font-size: 21px; margin-bottom: 2px; }
+  .tag { position: absolute; top: -6px; right: -4px; background: #10b981; color: #022c22; font-size: 9px; font-weight: 900; padding: 2px 6px; border-radius: 8px; }
+  .modal { position: fixed; inset: 0; background: rgba(5, 2, 16, 0.86); backdrop-filter: blur(8px); z-index: 40; display: none; align-items: center; justify-content: center; padding: 20px; text-align: center; }
+  .modal.show { display: flex; }
+  .box { background: linear-gradient(165deg, #3b0764, #120726); border: 2px solid #fde047; border-radius: 26px; padding: 24px 18px; width: 100%; max-width: 370px; box-shadow: 0 20px 50px rgba(0,0,0,0.9); }
+  .box h1 { font-size: 24px; font-weight: 900; color: #fde047; margin-bottom: 6px; }
+  .box p { font-size: 13px; color: #e2e8f0; margin-bottom: 16px; line-height: 1.4; }
+  .btn-play { width: 100%; padding: 14px; border-radius: 16px; border: none; background: linear-gradient(90deg, #10b981, #059669); color: #fff; font-size: 17px; font-weight: 900; }
+  #ad-ov { position: fixed; inset: 0; background: #000; z-index: 99; display: none; flex-direction: column; align-items: center; justify-content: center; }
+  #ad-ov.show { display: flex; }
 </style>
 </head>
 <body>
-<div id="top-bar">
-  <div class="stat-pill"><div class="stat-lbl">Level</div><div class="stat-num" id="lvl-num">1</div></div>
-  <div class="stat-pill"><div class="stat-lbl">Coins</div><div class="stat-num" id="coin-num" style="color:#fde047;">0 🪙</div></div>
-  <div id="top-btns">
-    <button class="icon-btn" onclick="openShop()">🧪</button>
-    <button class="icon-btn" onclick="restartLevel()">↻</button>
-  </div>
+<div id="scene-box"></div>
+<div id="hud-top">
+  <div class="pill"><div class="pill-lbl">3D Level</div><div class="pill-val" id="lvl-el">1</div></div>
+  <div class="pill"><div class="pill-lbl">Coins</div><div class="pill-val" id="coin-el" style="color:#fde047;">0 🪙</div></div>
+  <button class="btn-ico" onclick="resetLvl()">↻</button>
 </div>
-<div id="sub-banner">🐉 TAP A 3D CRYSTAL FLASK TO POUR MAGIC POTIONS!</div>
-<div id="game-wrap"><canvas id="gameCanvas"></canvas></div>
-<div id="bottom-bar">
-  <button class="pwr-btn" onclick="useUndo()"><span class="badge" id="undo-cnt">3</span><span class="pwr-icon">↩️</span><span>Undo Move</span></button>
-  <button class="pwr-btn" onclick="useExtraTube()"><span class="badge">AD</span><span class="pwr-icon">🧪</span><span>+1 Flask</span></button>
-  <button class="pwr-btn" onclick="useDragonShuffle()"><span class="badge">AD</span><span class="pwr-icon">🐉</span><span>Dragon Mix</span></button>
+<div id="hint-txt">🐉 TAP A 3D BOTTLE TO TILT & POUR POTIONS!</div>
+<div id="hud-bot">
+  <button class="pwr" onclick="doUndo()"><span class="tag" id="undo-el">3</span><span class="ico">↩️</span><span>Undo</span></button>
+  <button class="pwr" onclick="doExtra()"><span class="tag">AD</span><span class="ico">🧪</span><span>+1 Bottle</span></button>
+  <button class="pwr" onclick="doMix()"><span class="tag">AD</span><span class="ico">🐉</span><span>Dragon Mix</span></button>
 </div>
-<div class="overlay show" id="start-modal"><div class="card">
-  <div style="font-size:48px;margin-bottom:4px;">🧪🐉✨</div>
-  <h1>MAGIC POTION SORT 3D</h1>
-  <p>Sort glowing 3D crystal potions into matching flasks! Infinite levels, Mystery "?" potions & Golden Dragon Corks!</p>
-  <div class="flask-row">
-    <div class="flask-opt sel" onclick="selectFlask(0)">🧪 Crystal<br>FREE</div>
-    <div class="flask-opt" onclick="selectFlask(1)">🏺 Royal Gold<br>200 🪙</div>
-    <div class="flask-opt" onclick="selectFlask(2)">💎 Cyber Neon<br>500 🪙</div>
-  </div>
-  <button class="btn-go" onclick="startGame()">PLAY LEVEL <span id="modal-lvl">1</span> ➔</button>
+<div class="modal show" id="win-mod"><div class="box">
+  <div style="font-size:48px;margin-bottom:6px;">🏆🐉✨</div>
+  <h1 id="win-h">3D POTION MASTER!</h1>
+  <p id="win-p">Ready for infinite 3D alchemy levels?</p>
+  <button class="btn-play" onclick="nextLvl()">PLAY LEVEL <span id="btn-lvl">1</span> ➔</button>
 </div></div>
-<div class="overlay" id="win-modal"><div class="card">
-  <div style="font-size:50px;margin-bottom:4px;">🏆🐉✨</div>
-  <h1>POTION MASTERED!</h1>
-  <p id="win-msg">Level Complete! +30 Coins Earned!</p>
-  <button class="btn-go" onclick="nextLevel()">NEXT INFINITE LEVEL ➔</button>
-</div></div>
-<div id="ad-box"><div style="font-size:42px;margin-bottom:8px;">🎬</div><div style="font-size:18px;font-weight:800;">Rewarded Ad Playing...</div><div style="color:#94a3b8;margin-top:4px;" id="ad-cd">Reward in 2s</div></div>
+<div id="ad-ov"><div style="font-size:42px;margin-bottom:8px;">🎬</div><div style="font-size:18px;font-weight:800;">Rewarded Ad Playing...</div><div style="color:#94a3b8;margin-top:4px;" id="ad-t">Reward in 2s</div></div>
+<script src="https://cloudflare.com"></script>
 <script>
- const canvas = document.getElementById('gameCanvas'), ctx = canvas.getContext('2d');
-const POTIONS = [
-  { rim: '#fecaca', light: '#f87171', mid: '#dc2626', dark: '#7f1d1d', glow: 'rgba(239,68,68,0.6)' },
-  { rim: '#bfdbfe', light: '#60a5fa', mid: '#2563eb', dark: '#1e3a8a', glow: 'rgba(59,130,246,0.6)' },
-  { rim: '#a7f3d0', light: '#34d399', mid: '#059669', dark: '#064e3b', glow: 'rgba(16,185,129,0.6)' },
-  { rim: '#fef08a', light: '#facc15', mid: '#d97706', dark: '#78350f', glow: 'rgba(245,158,11,0.6)' },
-  { rim: '#e9d5ff', light: '#c084fc', mid: '#9333ea', dark: '#4c1d95', glow: 'rgba(168,85,247,0.6)' },
-  { rim: '#fbcfe8', light: '#f472b6', mid: '#db2777', dark: '#831843', glow: 'rgba(236,72,153,0.6)' },
-  { rim: '#a5f3fc', light: '#22d3ee', mid: '#0891b2', dark: '#164e63', glow: 'rgba(6,182,212,0.6)' }
-];
-const FLASK_STYLES = [
-  { rim: '#e2e8f0', rimDark: '#64748b', glass: 'rgba(255,255,255,0.12)', cost: 0, name: '🧪 Crystal' },
-  { rim: '#fde047', rimDark: '#b45309', glass: 'rgba(251,191,36,0.14)', cost: 200, name: '🏺 Royal Gold' },
-  { rim: '#38bdf8', rimDark: '#0369a1', glass: 'rgba(56,189,248,0.16)', cost: 500, name: '💎 Cyber Neon' }
-];
-let level = parseInt(localStorage.getItem('mps3d_lvl') || '1', 10);
-let coins = parseInt(localStorage.getItem('mps3d_coins') || '0', 10);
-let unlocked = JSON.parse(localStorage.getItem('mps3d_flasks') || '[true,false,false]');
-let flaskIdx = 0;
-document.getElementById('lvl-num').textContent = level;
-document.getElementById('modal-lvl').textContent = level;
-document.getElementById('coin-num').textContent = coins + ' 🪙';
-
-function refreshShop() {
-  const opts = document.querySelectorAll('.flask-opt');
-  FLASK_STYLES.forEach((f, i) => {
-    opts[i].classList.toggle('sel', i === flaskIdx);
-    opts[i].innerHTML = f.name + '<br>' + (unlocked[i] ? 'ACTIVE' : f.cost + ' 🪙');
-  });
-}
-refreshShop();
-function openShop() { document.getElementById('start-modal').classList.add('show'); refreshShop(); }
-function selectFlask(i) {
-  if (unlocked[i]) { flaskIdx = i; refreshShop(); playTone(520, 'sine', 0.1); }
-  else if (coins >= FLASK_STYLES[i].cost) {
-    coins -= FLASK_STYLES[i].cost; unlocked[i] = true; flaskIdx = i;
-    localStorage.setItem('mps3d_coins', coins); localStorage.setItem('mps3d_flasks', JSON.stringify(unlocked));
-    document.getElementById('coin-num').textContent = coins + ' 🪙';
-    refreshShop(); playTone(780, 'triangle', 0.25);
-  }
-}
-
-const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-function playTone(freq, type, dur, vol = 0.15) {
+ const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playSnd(f, t, d, v = 0.14) {
   try {
     if (audioCtx.state === 'suspended') audioCtx.resume();
-    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-    osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
-    osc.connect(gain); gain.connect(audioCtx.destination);
-    osc.start(); osc.stop(audioCtx.currentTime + dur);
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = t; o.frequency.setValueAtTime(f, audioCtx.currentTime);
+    g.gain.setValueAtTime(v, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + d);
+    o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + d);
   } catch (e) {}
 }
 
-let tubes = [], historyStack = [], selectedTube = -1, undoLeft = 3, extraUsed = false;
-let pourAnim = null, particles = [], bubbles = [];
+let level = parseInt(localStorage.getItem('mps_real3d_lvl') || '1', 10);
+let coins = parseInt(localStorage.getItem('mps_real3d_coins') || '0', 10);
+let firstBoot = true;
+document.getElementById('lvl-el').textContent = level;
+document.getElementById('btn-lvl').textContent = level;
+document.getElementById('coin-el').textContent = coins + ' 🪙';
 
-function resize() {
-  const wrap = document.getElementById('game-wrap');
-  canvas.width = wrap.clientWidth;
-  canvas.height = wrap.clientHeight;
-  layoutTubes();
+const COLORS = [0xef4444, 0x3b82f6, 0x10b981, 0xf59e0b, 0xa855f7, 0xec4899, 0x06b6d4];
+const BG_THEMES = [0x14082b, 0x2b0812, 0x062420];
+
+const box = document.getElementById('scene-box');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(BG_THEMES[0]);
+scene.fog = new THREE.FogExp2(BG_THEMES[0], 0.045);
+
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+camera.position.set(0, 4.2, 13.5);
+camera.lookAt(0, 0.4, 0);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+box.appendChild(renderer.domElement);
+
+// Studio 3D Lighting
+scene.add(new THREE.AmbientLight(0xd8b4fe, 0.75));
+const keyLight = new THREE.DirectionalLight(0xffffff, 1.3);
+keyLight.position.set(6, 12, 10);
+scene.add(keyLight);
+const rimLight = new THREE.PointLight(0xfde047, 1.4, 30);
+rimLight.position.set(-6, 6, -4);
+scene.add(rimLight);
+
+// 3D Wooden Alchemy Tables (Top & Bottom Shelves)
+const shelfMat = new THREE.MeshStandardMaterial({ color: 0x2e1065, metalness: 0.35, roughness: 0.4 });
+const topShelf = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.35, 3.2), shelfMat);
+topShelf.position.set(0, 0.85, 0);
+scene.add(topShelf);
+const botShelf = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.35, 3.2), shelfMat);
+botShelf.position.set(0, -2.55, 0);
+scene.add(botShelf);
+
+// 3D Floating Magical Crystals in Background
+const bgGems = [];
+for (let i = 0; i < 18; i++) {
+  const g = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.18 + Math.random() * 0.2, 0),
+    new THREE.MeshBasicMaterial({ color: COLORS[i % COLORS.length], transparent: true, opacity: 0.55 })
+  );
+  g.position.set((Math.random() - 0.5) * 16, (Math.random() - 0.5) * 10, -4 - Math.random() * 6);
+  scene.add(g);
+  bgGems.push(g);
 }
-window.addEventListener('resize', resize);
 
-function generateLevel(lvl) {
-  const numColors = Math.min(3 + Math.floor(lvl / 2), POTIONS.length);
-  const emptyCount = 2;
-  const isMystery = (lvl >= 4 && lvl % 2 === 0);
-  document.getElementById('sub-banner').textContent = isMystery ? '❓ MYSTERY POTION LEVEL! REVEAL HIDDEN LAYERS!' : '🐉 TAP A 3D CRYSTAL FLASK TO POUR MAGIC POTIONS!';
+// 3D Pouring Stream Mesh
+const streamMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+const pourStream = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.2, 12), streamMat);
+pourStream.visible = false;
+scene.add(pourStream);
+ let bottleObjs = [], history = [], selectedIdx = -1, undoCount = 3, extraAdded = false;
+let animState = null, sparkles = [];
+
+function buildBottleMesh(layers, baseX, baseY) {
+  const grp = new THREE.Group();
+  grp.position.set(baseX, baseY, 0);
+
+  // Outer 3D Glass Cylinder
+  const glassMat = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff, transparent: true, opacity: 0.24,
+    roughness: 0.1, metalness: 0.1, side: THREE.DoubleSide
+  });
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 2.5, 24, 1, true), glassMat);
+  tube.position.y = 1.25;
+  grp.add(tube);
+
+  // Glass Bottom Hemisphere
+  const botCap = new THREE.Mesh(new THREE.SphereGeometry(0.56, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), glassMat);
+  botCap.position.y = 0.02;
+  grp.add(botCap);
+
+  // 3D Golden/Crystal Neck Ring
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(0.58, 0.07, 12, 24),
+    new THREE.MeshStandardMaterial({ color: 0xfde047, metalness: 0.8, roughness: 0.2 })
+  );
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = 2.5;
+  grp.add(ring);
+
+  // Invisible Hitbox for Easy Mobile Tap
+  const hitMesh = new THREE.Mesh(new THREE.BoxGeometry(1.3, 3.0, 1.3), new THREE.MeshBasicMaterial({ visible: false }));
+  hitMesh.position.y = 1.25;
+  grp.add(hitMesh);
+
+  // 4 Liquid Layer Meshes
+  const liqMeshes = [];
+  for (let i = 0; i < 4; i++) {
+    const lm = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.49, 0.49, 0.56, 20),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25, metalness: 0.15 })
+    );
+    lm.position.y = 0.32 + i * 0.57;
+    grp.add(lm);
+    liqMeshes.push(lm);
+  }
+
+  // Golden Crown Cork (Shown when solved!)
+  const cork = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.45, 0.38, 0.35, 16),
+    new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.85, roughness: 0.15 })
+  );
+  cork.position.y = 2.65;
+  cork.visible = false;
+  grp.add(cork);
+
+  scene.add(grp);
+  return { grp, hitMesh, liqMeshes, cork, layers, baseX, baseY, solved: false };
+}
+
+function updateBottleVisuals(b) {
+  for (let i = 0; i < 4; i++) {
+    const m = b.liqMeshes[i];
+    if (i < b.layers.length) {
+      m.visible = true;
+      const lay = b.layers[i];
+      m.material.color.setHex(lay.hidden ? 0x334155 : COLORS[lay.color]);
+      m.material.emissive.setHex(lay.hidden ? 0x000000 : COLORS[lay.color]);
+      m.material.emissiveIntensity = lay.hidden ? 0 : 0.22;
+    } else {
+      m.visible = false;
+    }
+  }
+  const done = b.layers.length === 4 && b.layers.every(l => !l.hidden && l.color === b.layers[0].color);
+  if (done && !b.solved) {
+    b.solved = true;
+    b.cork.visible = true;
+    spawn3DSparkles(b.baseX, b.baseY + 2.6, COLORS[b.layers[0].color]);
+    playSnd(660, 'sine', 0.15); setTimeout(() => playSnd(880, 'sine', 0.25), 90);
+  } else if (!done) {
+    b.solved = false;
+    b.cork.visible = false;
+  }
+}
+
+function spawn3DSparkles(x, y, hex) {
+  for (let i = 0; i < 20; i++) {
+    const sp = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), new THREE.MeshBasicMaterial({ color: hex }));
+    sp.position.set(x, y, 0.5);
+    sp.userData = { vx: (Math.random() - 0.5) * 0.18, vy: 0.05 + Math.random() * 0.18, vz: (Math.random() - 0.5) * 0.18, life: 1 };
+    scene.add(sp);
+    sparkles.push(sp);
+  }
+}
+
+function initLevel(lvl) {
+  bottleObjs.forEach(b => scene.remove(b.grp));
+  bottleObjs = [];
+  scene.background.setHex(BG_THEMES[Math.floor((lvl - 1) / 3) % BG_THEMES.length]);
+  scene.fog.color.copy(scene.background);
+
+  const numCols = Math.min(3 + Math.floor(lvl / 2), COLORS.length);
+  const total = numCols + 2;
+  const isMyst = lvl >= 3 && lvl % 2 === 1;
+  document.getElementById('hint-txt').textContent = isMyst ? '❓ 3D MYSTERY POTIONS! REVEAL HIDDEN LAYERS!' : '🐉 TAP A 3D BOTTLE TO TILT & POUR POTIONS!';
 
   let pool = [];
-  for (let c = 0; c < numColors; c++) {
-    const colId = (lvl + c) % POTIONS.length;
-    for (let k = 0; k < 4; k++) pool.push(colId);
+  for (let c = 0; c < numCols; c++) {
+    const cid = (lvl + c) % COLORS.length;
+    for (let k = 0; k < 4; k++) pool.push(cid);
   }
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
 
-  tubes = [];
-  for (let t = 0; t < numColors; t++) {
+  const r1 = Math.ceil(total / 2), r2 = total - r1;
+  for (let idx = 0; idx < total; idx++) {
+    const isRow2 = idx >= r1;
+    const cnt = isRow2 ? r2 : r1;
+    const ci = isRow2 ? idx - r1 : idx;
+    const gap = Math.min(1.85, 9.2 / cnt);
+    const bx = (ci - (cnt - 1) / 2) * gap;
+    const by = isRow2 ? -2.35 : 1.05;
     const layers = [];
-    for (let k = 0; k < 4; k++) layers.push({ color: pool.pop(), hidden: isMystery && k < 2 });
-    tubes.push({ layers, x: 0, y: 0, w: 48, h: 170, lift: 0, solved: false });
+    if (idx < numCols) {
+      for (let k = 0; k < 4; k++) layers.push({ color: pool.pop(), hidden: isMyst && k < 2 });
+    }
+    const bObj = buildBottleMesh(layers, bx, by);
+    updateBottleVisuals(bObj);
+    bottleObjs.push(bObj);
   }
-  for (let e = 0; e < emptyCount; e++) {
-    tubes.push({ layers: [], x: 0, y: 0, w: 48, h: 170, lift: 0, solved: false });
+  history = []; selectedIdx = -1; undoCount = 3; extraAdded = false; animState = null;
+  document.getElementById('undo-el').textContent = undoCount;
+}
+ function resetLvl() { initLevel(level); }
+function nextLvl() {
+  if (!firstBoot) {
+    level++; localStorage.setItem('mps_real3d_lvl', level);
+    document.getElementById('lvl-el').textContent = level;
   }
-  historyStack = []; selectedTube = -1; undoLeft = 3; extraUsed = false; pourAnim = null;
-  document.getElementById('undo-cnt').textContent = undoLeft;
-  resize();
+  firstBoot = false;
+  document.getElementById('win-mod').classList.remove('show');
+  initLevel(level);
 }
-
-function layoutTubes() {
-  if (!tubes.length) return;
-  const total = tubes.length;
-  const row1Count = Math.ceil(total / 2);
-  const row2Count = total - row1Count;
-  const maxPerRow = Math.max(row1Count, row2Count);
-  const tubeW = Math.min(54, Math.floor((canvas.width - 34) / maxPerRow) - 12);
-  const tubeH = Math.min(180, Math.floor((canvas.height - 92) / 2));
-
-  tubes.forEach((t, idx) => {
-    t.w = tubeW; t.h = tubeH;
-    const isRow2 = idx >= row1Count;
-    const countInRow = isRow2 ? row2Count : row1Count;
-    const colIdx = isRow2 ? idx - row1Count : idx;
-    const gap = Math.min(24, (canvas.width - countInRow * tubeW) / (countInRow + 1));
-    const totalW = countInRow * tubeW + (countInRow - 1) * gap;
-    t.x = (canvas.width - totalW) / 2 + colIdx * (tubeW + gap);
-    t.y = isRow2 ? (canvas.height * 0.54) : (canvas.height * 0.14);
-  });
-                              }
- function startGame() { document.getElementById('start-modal').classList.remove('show'); generateLevel(level); playTone(440, 'sine', 0.2); }
-function restartLevel() { generateLevel(level); }
-function nextLevel() {
-  level++; localStorage.setItem('mps3d_lvl', level);
-  document.getElementById('lvl-num').textContent = level;
-  document.getElementById('win-modal').classList.remove('show');
-  generateLevel(level);
+function runAd(cb) {
+  const ov = document.getElementById('ad-ov'), t = document.getElementById('ad-t');
+  ov.classList.add('show'); let s = 2; t.textContent = 'Reward in ' + s + 's';
+  const iv = setInterval(() => { s--; if (s > 0) t.textContent = 'Reward in ' + s + 's'; else { clearInterval(iv); ov.classList.remove('show'); cb(); } }, 1000);
 }
-function showAd(cb) {
-  const box = document.getElementById('ad-box'), cd = document.getElementById('ad-cd');
-  box.classList.add('show'); let s = 2; cd.textContent = 'Reward in ' + s + 's';
-  const iv = setInterval(() => {
-    s--;
-    if (s > 0) cd.textContent = 'Reward in ' + s + 's';
-    else { clearInterval(iv); box.classList.remove('show'); cb(); }
-  }, 1000);
+function doUndo() {
+  if (animState || undoCount <= 0 || !history.length) return;
+  const snap = history.pop();
+  bottleObjs.forEach((b, i) => { if (snap[i]) { b.layers = JSON.parse(JSON.stringify(snap[i])); updateBottleVisuals(b); } });
+  undoCount--; document.getElementById('undo-el').textContent = undoCount; selectedIdx = -1; playSnd(340, 'triangle', 0.15);
 }
-function useUndo() {
-  if (pourAnim || undoLeft <= 0 || historyStack.length === 0) return;
-  const prev = historyStack.pop();
-  tubes.forEach((t, i) => { if (prev[i]) t.layers = JSON.parse(JSON.stringify(prev[i])); checkSolved(t); });
-  undoLeft--; document.getElementById('undo-cnt').textContent = undoLeft;
-  selectedTube = -1; playTone(330, 'triangle', 0.15);
-}
-function useExtraTube() {
-  if (pourAnim || extraUsed) return;
-  showAd(() => { extraUsed = true; tubes.push({ layers: [], x: 0, y: 0, w: 48, h: 170, lift: 0, solved: false }); layoutTubes(); playTone(660, 'sine', 0.25); });
-}
-function useDragonShuffle() {
-  if (pourAnim) return;
-  showAd(() => {
-    tubes.forEach(t => { if (!t.solved && t.layers.length > 1) { t.layers.reverse(); t.layers[t.layers.length - 1].hidden = false; } });
-    spawnSparkles(canvas.width / 2, canvas.height / 2, '#fde047', 32); playTone(740, 'sine', 0.3);
+function doExtra() {
+  if (animState || extraAdded) return;
+  runAd(() => {
+    extraAdded = true;
+    const b = buildBottleMesh([], 4.6, -2.35);
+    updateBottleVisuals(b); bottleObjs.push(b); playSnd(680, 'sine', 0.25);
   });
 }
-function spawnSparkles(x, y, col, n = 24) {
-  for (let i = 0; i < n; i++) {
-    const a = Math.random() * Math.PI * 2, spd = 1.6 + Math.random() * 4.5;
-    particles.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 1.2, life: 1, col, r: 3 + Math.random() * 4 });
-  }
-}
-function checkSolved(t) {
-  if (t.layers.length === 4 && t.layers.every(l => !l.hidden && l.color === t.layers[0].color)) {
-    if (!t.solved) {
-      t.solved = true;
-      spawnSparkles(t.x + t.w / 2, t.y + 18, POTIONS[t.layers[0].color].rim, 30);
-      playTone(587, 'sine', 0.15); setTimeout(() => playTone(880, 'sine', 0.25), 90);
-    }
-  } else t.solved = false;
-}
-function canPour(fromIdx, toIdx) {
-  if (fromIdx === toIdx) return false;
-  const src = tubes[fromIdx], dst = tubes[toIdx];
-  if (src.layers.length === 0 || dst.layers.length >= 4 || src.solved) return false;
-  const topSrc = src.layers[src.layers.length - 1];
-  if (dst.layers.length === 0) return true;
-  const topDst = dst.layers[dst.layers.length - 1];
-  return !topDst.hidden && topSrc.color === topDst.color;
-}
-canvas.addEventListener('pointerdown', e => {
-  if (pourAnim) return;
-  const rect = canvas.getBoundingClientRect();
-  const px = e.clientX - rect.left, py = e.clientY - rect.top;
-  const hit = tubes.findIndex(t => px >= t.x - 6 && px <= t.x + t.w + 6 && py >= t.y - 25 && py <= t.y + t.h + 10);
-  if (hit === -1) { selectedTube = -1; return; }
-  if (selectedTube === -1) {
-    if (tubes[hit].layers.length > 0 && !tubes[hit].solved) { selectedTube = hit; playTone(480, 'sine', 0.08); }
-  } else if (selectedTube === hit) { selectedTube = -1; playTone(360, 'sine', 0.08); }
-  else if (canPour(selectedTube, hit)) {
-    historyStack.push(tubes.map(t => JSON.parse(JSON.stringify(t.layers))));
-    const src = tubes[selectedTube], dst = tubes[hit];
-    const movingColor = src.layers[src.layers.length - 1].color;
-    let count = 0;
-    while (src.layers.length > 0 && dst.layers.length + count < 4) {
-      const top = src.layers[src.layers.length - 1];
-      if (top.hidden || top.color !== movingColor) break;
-      src.layers.pop(); count++;
-    }
-    pourAnim = { from: selectedTube, to: hit, color: movingColor, count, progress: 0 };
-    selectedTube = -1; playTone(540, 'sine', 0.25);
-  } else {
-    selectedTube = (tubes[hit].layers.length > 0 && !tubes[hit].solved) ? hit : -1;
-    playTone(220, 'sawtooth', 0.1);
-  }
-});
-let tick = 0;
-function draw() {
-  requestAnimationFrame(draw); tick++;
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  if (Math.random() < 0.3 && tubes.length) {
-    const rt = tubes[Math.floor(Math.random() * tubes.length)];
-    if (rt.layers.length > 0) bubbles.push({ x: rt.x + 8 + Math.random() * (rt.w - 16), y: rt.y + rt.h - 14, life: 1 });
-  }
-  if (pourAnim) {
-    pourAnim.progress += 0.068;
-    if (pourAnim.progress >= 1) {
-      const dst = tubes[pourAnim.to], src = tubes[pourAnim.from];
-      for (let k = 0; k < pourAnim.count; k++) dst.layers.push({ color: pourAnim.color, hidden: false });
-      if (src.layers.length > 0) src.layers[src.layers.length - 1].hidden = false;
-      checkSolved(dst); pourAnim = null;
-      if (tubes.every(t => t.layers.length === 0 || t.solved)) {
-        coins += 30; localStorage.setItem('mps3d_coins', coins);
-        document.getElementById('coin-num').textContent = coins + ' 🪙';
-        document.getElementById('win-msg').textContent = `Level ${level} Complete! Total Coins: ${coins} 🪙`;
-        setTimeout(() => document.getElementById('win-modal').classList.add('show'), 350);
-      }
-    }
-  }
-  const style = FLASK_STYLES[flaskIdx];
-  tubes.forEach((t, idx) => {
-    const targetLift = (idx === selectedTube) ? -24 : 0;
-    t.lift += (targetLift - t.lift) * 0.22;
-    const x = t.x, y = t.y + t.lift, w = t.w, h = t.h, r = w / 2;
-
-    // 3D Floor Shadow under each bottle
-    ctx.fillStyle = 'rgba(0,0,0,0.45)';
-    ctx.beginPath(); ctx.ellipse(x + r, t.y + h + 8, r * 0.85, 5, 0, 0, Math.PI * 2); ctx.fill();
-
-    // Clip to 3D Glass Cylinder
-    ctx.save();
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + h - r);
-    ctx.arc(x + r, y + h - r, r, Math.PI, 0, true); ctx.lineTo(x + w, y); ctx.closePath();
-    const bgGrad = ctx.createLinearGradient(x, y, x + w, y);
-    bgGrad.addColorStop(0, 'rgba(255,255,255,0.22)');
-    bgGrad.addColorStop(0.5, style.glass);
-    bgGrad.addColorStop(1, 'rgba(0,0,0,0.35)');
-    ctx.fillStyle = bgGrad; ctx.fill(); ctx.clip();
-
-    // 3D Cylindrical Liquid Layers with Meniscus Top Oval
-    const layerH = (h - 16) / 4;
-    t.layers.forEach((lay, li) => {
-      const ly = y + h - (li + 1) * layerH;
-      if (lay.hidden) {
-        const hg = ctx.createLinearGradient(x, ly, x + w, ly);
-        hg.addColorStop(0, '#475569'); hg.addColorStop(0.5, '#1e293b'); hg.addColorStop(1, '#0f172a');
-        ctx.fillStyle = hg; ctx.fillRect(x, ly, w, layerH + 1);
-        ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('?', x + r, ly + layerH * 0.65);
-      } else {
-        const p = POTIONS[lay.color];
-        const cylGrad = ctx.createLinearGradient(x, ly, x + w, ly);
-        cylGrad.addColorStop(0, p.light);
-        cylGrad.addColorStop(0.35, p.mid);
-        cylGrad.addColorStop(1, p.dark);
-        ctx.fillStyle = cylGrad; ctx.fillRect(x, ly, w, layerH + 1);
-        // 3D Top Surface Meniscus Oval
-        ctx.fillStyle = (li === t.layers.length - 1) ? p.rim : 'rgba(255,255,255,0.22)';
-        ctx.beginPath(); ctx.ellipse(x + r, ly + 1, r - 1, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+function doMix() {
+  if (animState) return;
+  runAd(() => {
+    bottleObjs.forEach(b => {
+      if (!b.solved && b.layers.length > 1) {
+        b.layers.reverse(); b.layers[b.layers.length - 1].hidden = false; updateBottleVisuals(b);
       }
     });
+    playSnd(760, 'sine', 0.3);
+  });
+}
+function validMove(fi, ti) {
+  if (fi === ti) return false;
+  const s = bottleObjs[fi], d = bottleObjs[ti];
+  if (!s.layers.length || d.layers.length >= 4 || s.solved) return false;
+  const ts = s.layers[s.layers.length - 1];
+  if (!d.layers.length) return true;
+  const td = d.layers[d.layers.length - 1];
+  return !td.hidden && ts.color === td.color;
+}
 
-    // 3D Vertical Specular Glass Reflections (Left bright streak + Right rim light)
-    const refGrad = ctx.createLinearGradient(x + 4, y, x + 12, y);
-    refGrad.addColorStop(0, 'rgba(255,255,255,0.45)'); refGrad.addColorStop(1, 'rgba(255,255,255,0.0)');
-    ctx.fillStyle = refGrad; ctx.fillRect(x + 4, y + 6, 8, h - 18);
-    ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(x + w - 5, y + 6, 2.5, h - 20);
-    ctx.restore();
-
-    // 3D Outer Glass Outline
-    ctx.strokeStyle = (idx === selectedTube) ? '#fde047' : style.rim;
-    ctx.lineWidth = (idx === selectedTube) ? 3.5 : 2.2;
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + h - r);
-    ctx.arc(x + r, y + h - r, r, Math.PI, 0, true); ctx.lineTo(x + w, y); ctx.stroke();
-
-    // 3D Metallic/Crystal Neck Rim
-    const rimGrad = ctx.createLinearGradient(x - 4, y - 5, x + w + 4, y + 3);
-    rimGrad.addColorStop(0, style.rim); rimGrad.addColorStop(0.5, '#ffffff'); rimGrad.addColorStop(1, style.rimDark);
-    ctx.fillStyle = rimGrad; ctx.beginPath(); ctx.roundRect(x - 4, y - 5, w + 8, 8, 4); ctx.fill();
-
-    // Golden Dragon Cork when Solved!
-    if (t.solved) {
-      const corkGrad = ctx.createLinearGradient(x + 6, y - 16, x + w - 6, y - 4);
-      corkGrad.addColorStop(0, '#fde047'); corkGrad.addColorStop(0.5, '#f59e0b'); corkGrad.addColorStop(1, '#92400e');
-      ctx.fillStyle = corkGrad; ctx.beginPath(); ctx.roundRect(x + 7, y - 15, w - 14, 11, 3); ctx.fill();
-      ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🐉', x + r, y - 18);
+const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
+window.addEventListener('pointerdown', e => {
+  if (animState || document.getElementById('win-mod').classList.contains('show')) return;
+  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(bottleObjs.map(b => b.hitMesh));
+  if (!hits.length) { selectedIdx = -1; return; }
+  const idx = bottleObjs.findIndex(b => b.hitMesh === hits[0].object);
+  if (selectedIdx === -1) {
+    if (bottleObjs[idx].layers.length && !bottleObjs[idx].solved) { selectedIdx = idx; playSnd(480, 'sine', 0.08); }
+  } else if (selectedIdx === idx) {
+    selectedIdx = -1; playSnd(360, 'sine', 0.08);
+  } else if (validMove(selectedIdx, idx)) {
+    history.push(bottleObjs.map(b => JSON.parse(JSON.stringify(b.layers))));
+    const s = bottleObjs[selectedIdx], d = bottleObjs[idx];
+    const col = s.layers[s.layers.length - 1].color;
+    let cnt = 0;
+    while (s.layers.length && d.layers.length + cnt < 4) {
+      const top = s.layers[s.layers.length - 1];
+      if (top.hidden || top.color !== col) break;
+      s.layers.pop(); cnt++;
     }
+    updateBottleVisuals(s);
+    animState = { fi: selectedIdx, ti: idx, col, cnt, t: 0 };
+    selectedIdx = -1; playSnd(540, 'sine', 0.25);
+  } else {
+    selectedIdx = (bottleObjs[idx].layers.length && !bottleObjs[idx].solved) ? idx : -1;
+    playSnd(200, 'sawtooth', 0.1);
+  }
+});
+
+function animate() {
+  requestAnimationFrame(animate);
+  bgGems.forEach((g, i) => { g.rotation.y += 0.015; g.position.y += Math.sin(Date.now() * 0.002 + i) * 0.004; });
+
+  bottleObjs.forEach((b, i) => {
+    if (animState && animState.fi === i) return;
+    const ty = b.baseY + (i === selectedIdx ? 0.55 : 0);
+    b.grp.position.x += (b.baseX - b.grp.position.x) * 0.2;
+    b.grp.position.y += (ty - b.grp.position.y) * 0.2;
+    b.grp.rotation.z += (0 - b.grp.rotation.z) * 0.2;
   });
 
-  if (pourAnim) {
-    const src = tubes[pourAnim.from], dst = tubes[pourAnim.to], col = POTIONS[pourAnim.color];
-    ctx.save(); ctx.shadowColor = col.mid; ctx.shadowBlur = 12;
-    ctx.strokeStyle = col.light; ctx.lineWidth = 8; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(src.x + src.w / 2, src.y - 12);
-    ctx.quadraticCurveTo((src.x + dst.x) / 2, Math.min(src.y, dst.y) - 48, dst.x + dst.w / 2, dst.y + 16);
-    ctx.stroke(); ctx.restore();
+  if (animState) {
+    animState.t += 0.04;
+    const sb = bottleObjs[animState.fi], db = bottleObjs[animState.ti];
+    const dir = sb.baseX < db.baseX ? -1 : 1;
+    const targetX = db.baseX + dir * 1.15, targetY = db.baseY + 2.35;
+    sb.grp.position.x += (targetX - sb.grp.position.x) * 0.22;
+    sb.grp.position.y += (targetY - sb.grp.position.y) * 0.22;
+    sb.grp.rotation.z += (dir * 1.05 - sb.grp.rotation.z) * 0.22;
+
+    if (animState.t > 0.25 && animState.t < 0.85) {
+      pourStream.visible = true;
+      streamMat.color.setHex(COLORS[animState.col]);
+      pourStream.position.set(db.baseX + dir * 0.2, db.baseY + 1.85, 0.2);
+    } else {
+      pourStream.visible = false;
+    }
+
+    if (animState.t >= 1) {
+      pourStream.visible = false;
+      for (let k = 0; k < animState.cnt; k++) db.layers.push({ color: animState.col, hidden: false });
+      if (sb.layers.length) sb.layers[sb.layers.length - 1].hidden = false;
+      updateBottleVisuals(sb); updateBottleVisuals(db);
+      animState = null;
+
+      if (bottleObjs.every(b => !b.layers.length || b.solved)) {
+        coins += 30; localStorage.setItem('mps_real3d_coins', coins);
+        document.getElementById('coin-el').textContent = coins + ' 🪙';
+        document.getElementById('win-h').textContent = 'LEVEL ' + level + ' CLEARED!';
+        document.getElementById('win-p').textContent = 'Awesome 3D Alchemy! Total Coins: ' + coins + ' 🪙';
+        document.getElementById('btn-lvl').textContent = level + 1;
+        setTimeout(() => document.getElementById('win-mod').classList.add('show'), 350);
+      }
+    }
   }
-  for (let i = bubbles.length - 1; i >= 0; i--) {
-    const b = bubbles[i]; b.y -= 0.9; b.life -= 0.02;
-    if (b.life <= 0) { bubbles.splice(i, 1); continue; }
-    ctx.fillStyle = `rgba(255,255,255,${b.life * 0.6})`;
-    ctx.beginPath(); ctx.arc(b.x, b.y, 2.5, 0, Math.PI * 2); ctx.fill();
+
+  for (let i = sparkles.length - 1; i >= 0; i--) {
+    const s = sparkles[i];
+    s.position.x += s.userData.vx; s.position.y += s.userData.vy; s.position.z += s.userData.vz;
+    s.userData.life -= 0.03; s.scale.setScalar(Math.max(0.01, s.userData.life));
+    if (s.userData.life <= 0) { scene.remove(s); sparkles.splice(i, 1); }
   }
-  for (let i = particles.length - 1; i >= 0; i--) {
-    const p = particles[i]; p.x += p.vx; p.y += p.vy; p.life -= 0.03;
-    if (p.life <= 0) { particles.splice(i, 1); continue; }
-    ctx.save(); ctx.globalAlpha = p.life; ctx.fillStyle = p.col;
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-  }
+
+  renderer.render(scene, camera);
 }
-generateLevel(level); draw();
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+initLevel(level);
+animate();
 </script>
 </body>
 </html>
-
-  
