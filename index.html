@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Magic Potion Sort 3D</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0d061f; font-family: sans-serif; color: #fff; }
+  #scene { position: fixed; inset: 0; }
+  #top { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); width: 94%; max-width: 460px; z-index: 10; display: flex; gap: 8px; }
+  .pill { flex: 1; background: rgba(20, 10, 48, 0.9); border: 1.5px solid #fde047; border-radius: 14px; padding: 6px; text-align: center; }
+  .lbl { font-size: 9px; color: #fde047; font-weight: 800; }
+  .val { font-size: 18px; font-weight: 900; }
+  .rbtn { width: 44px; border-radius: 14px; border: 1.5px solid #fde047; background: #2e1065; color: #fff; font-size: 20px; }
+  #bot { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); width: 94%; max-width: 460px; z-index: 10; display: flex; gap: 8px; }
+  .pbtn { flex: 1; padding: 10px 4px; border-radius: 14px; border: 1.5px solid #fde047; background: #4c1d95; color: #fff; font-size: 12px; font-weight: 900; text-align: center; }
+  #win { position: fixed; inset: 0; background: rgba(5,2,16,0.88); z-index: 50; display: none; align-items: center; justify-content: center; }
+  #win.show { display: flex; }
+  .card { background: #2e1065; border: 2px solid #fde047; border-radius: 22px; padding: 24px; text-align: center; width: 88%; max-width: 340px; }
+  .go { width: 100%; padding: 14px; margin-top: 14px; border-radius: 14px; border: none; background: #10b981; color: #fff; font-size: 18px; font-weight: 900; }
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div id="top">
+  <div class="pill"><div class="lbl">3D LEVEL</div><div class="val" id="lvl">1</div></div>
+  <div class="pill"><div class="lbl">COINS</div><div class="val" id="cns" style="color:#fde047;">0 🪙</div></div>
+  <button class="rbtn" onclick="init(lvl)">↻</button>
+</div>
+<div id="bot">
+  <button class="pbtn" onclick="undo()">↩️ UNDO</button>
+  <button class="pbtn" onclick="addTube()">🧪 +1 BOTTLE</button>
+  <button class="pbtn" onclick="mix()">🐉 MIX</button>
+</div>
+<div id="win"><div class="card">
+  <div style="font-size:46px;">🏆🐉</div>
+  <h2 style="color:#fde047;margin:8px 0;">LEVEL CLEARED!</h2>
+  <p id="wmsg">+30 Coins Earned!</p>
+  <button class="go" onclick="next()">NEXT 3D LEVEL ➔</button>
+</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+  let lvl = parseInt(localStorage.getItem('m3d_l') || '1', 10);
+let cns = parseInt(localStorage.getItem('m3d_c') || '0', 10);
+document.getElementById('lvl').textContent = lvl;
+document.getElementById('cns').textContent = cns + ' 🪙';
+const COLS = [0xef4444, 0x3b82f6, 0x10b981, 0xf59e0b, 0xa855f7, 0xec4899];
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x160936);
+const cam = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+cam.position.set(0, 3.8, 13.5);
+cam.lookAt(0, 0.2, 0);
+
+const ren = new THREE.WebGLRenderer({ antialias: true });
+ren.setSize(window.innerWidth, window.innerHeight);
+ren.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+document.getElementById('scene').appendChild(ren.domElement);
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+const dl = new THREE.DirectionalLight(0xffffff, 1.1);
+dl.position.set(5, 10, 10);
+scene.add(dl);
+
+const shelfMat = new THREE.MeshStandardMaterial({ color: 0x3b0764, roughness: 0.4 });
+const s1 = new THREE.Mesh(new THREE.BoxGeometry(11, 0.3, 2.8), shelfMat); s1.position.set(0, 0.85, 0); scene.add(s1);
+const s2 = new THREE.Mesh(new THREE.BoxGeometry(11, 0.3, 2.8), shelfMat); s2.position.set(0, -2.55, 0); scene.add(s2);
+
+const streamMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+const stream = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.2, 10), streamMat);
+stream.visible = false; scene.add(stream);
+
+let bottles = [], hist = [], sel = -1, anim = null;
+
+function makeBottle(layers, bx, by) {
+  const g = new THREE.Group();
+  g.position.set(bx, by, 0);
+  const gMat = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.28, side: THREE.DoubleSide });
+  const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 2.5, 20, 1, true), gMat);
+  cyl.position.y = 1.25; g.add(cyl);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.57, 0.07, 10, 20), new THREE.MeshStandardMaterial({ color: 0xfde047 }));
+  ring.rotation.x = Math.PI / 2; ring.position.y = 2.5; g.add(ring);
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(1.35, 3.0, 1.35), new THREE.MeshBasicMaterial({ visible: false }));
+  hit.position.y = 1.25; g.add(hit);
+  const liqs = [];
+  for (let i = 0; i < 4; i++) {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.56, 18), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+    m.position.y = 0.32 + i * 0.57; g.add(m); liqs.push(m);
+  }
+  const cork = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.38, 0.35, 14), new THREE.MeshStandardMaterial({ color: 0xf59e0b }));
+  cork.position.y = 2.65; cork.visible = false; g.add(cork);
+  scene.add(g);
+  return { g, hit, liqs, cork, layers, bx, by, done: false };
+}
+
+function sync(b) {
+  for (let i = 0; i < 4; i++) {
+    if (i < b.layers.length) { b.liqs[i].visible = true; b.liqs[i].material.color.setHex(COLS[b.layers[i]]); }
+    else b.liqs[i].visible = false;
+  }
+  b.done = b.layers.length === 4 && b.layers.every(c => c === b.layers[0]);
+  b.cork.visible = b.done;
+}
+
+function init(L) {
+  bottles.forEach(b => scene.remove(b.g));
+  bottles = []; hist = []; sel = -1; anim = null;
+  const nc = Math.min(3 + Math.floor(L / 2), COLS.length);
+  const tot = nc + 2;
+  let pool = [];
+  for (let c = 0; c < nc; c++) for (let k = 0; k < 4; k++) pool.push((L + c) % COLS.length);
+  pool.sort(() => Math.random() - 0.5);
+  const r1 = Math.ceil(tot / 2), r2 = tot - r1;
+  for (let i = 0; i < tot; i++) {
+    const row2 = i >= r1, cnt = row2 ? r2 : r1, ci = row2 ? i - r1 : i;
+    const gap = Math.min(1.85, 9.0 / cnt);
+    const bx = (ci - (cnt - 1) / 2) * gap, by = row2 ? -2.35 : 1.05;
+    const lay = i < nc ? [pool.pop(), pool.pop(), pool.pop(), pool.pop()] : [];
+    const b = makeBottle(lay, bx, by); sync(b); bottles.push(b);
+  }
+}
+
+function next() { lvl++; localStorage.setItem('m3d_l', lvl); document.getElementById('lvl').textContent = lvl; document.getElementById('win').classList.remove('show'); init(lvl); }
+function undo() { if (!anim && hist.length) { const s = hist.pop(); bottles.forEach((b, i) => { if (s[i]) { b.layers = [...s[i]]; sync(b); } }); sel = -1; } }
+function addTube() { if (!anim && bottles.length < 9) { const b = makeBottle([], 4.5, -2.35); sync(b); bottles.push(b); } }
+function mix() { if (!anim) bottles.forEach(b => { if (!b.done && b.layers.length > 1) { b.layers.reverse(); sync(b); } }); }
+
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+window.addEventListener('pointerdown', e => {
+  if (anim || document.getElementById('win').classList.contains('show')) return;
+  ptr.x = (e.clientX / window.innerWidth) * 2 - 1;
+  ptr.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  ray.setFromCamera(ptr, cam);
+  const hits = ray.intersectObjects(bottles.map(b => b.hit));
+  if (!hits.length) { sel = -1; return; }
+  const idx = bottles.findIndex(b => b.hit === hits[0].object);
+  if (sel === -1) { if (bottles[idx].layers.length && !bottles[idx].done) sel = idx; }
+  else if (sel === idx) sel = -1;
+  else {
+    const s = bottles[sel], d = bottles[idx];
+    const col = s.layers[s.layers.length - 1];
+    if (s.layers.length && d.layers.length < 4 && !s.done && (!d.layers.length || d.layers[d.layers.length - 1] === col)) {
+      hist.push(bottles.map(b => [...b.layers]));
+      let cnt = 0;
+      while (s.layers.length && d.layers.length + cnt < 4 && s.layers[s.layers.length - 1] === col) { s.layers.pop(); cnt++; }
+      sync(s);
+      anim = { fi: sel, ti: idx, col, cnt, t: 0 };
+      sel = -1;
+    } else sel = (bottles[idx].layers.length && !bottles[idx].done) ? idx : -1;
+  }
+});
+
+function loop() {
+  requestAnimationFrame(loop);
+  bottles.forEach((b, i) => {
+    if (anim && anim.fi === i) return;
+    b.g.position.x += (b.bx - b.g.position.x) * 0.2;
+    b.g.position.y += ((b.by + (i === sel ? 0.55 : 0)) - b.g.position.y) * 0.2;
+    b.g.rotation.z += (0 - b.g.rotation.z) * 0.2;
+  });
+  if (anim) {
+    anim.t += 0.045;
+    const sb = bottles[anim.fi], db = bottles[anim.ti], dir = sb.bx < db.bx ? -1 : 1;
+    sb.g.position.x += ((db.bx + dir * 1.1) - sb.g.position.x) * 0.22;
+    sb.g.position.y += ((db.by + 2.3) - sb.g.position.y) * 0.22;
+    sb.g.rotation.z += ((dir * 1.05) - sb.g.rotation.z) * 0.22;
+    stream.visible = anim.t > 0.25 && anim.t < 0.85;
+    streamMat.color.setHex(COLS[anim.col]);
+    stream.position.set(db.bx + dir * 0.2, db.by + 1.85, 0.2);
+    if (anim.t >= 1) {
+      stream.visible = false;
+      for (let k = 0; k < anim.cnt; k++) db.layers.push(anim.col);
+      sync(sb); sync(db); anim = null;
+      if (bottles.every(b => !b.layers.length || b.done)) {
+        cns += 30; localStorage.setItem('m3d_c', cns);
+        document.getElementById('cns').textContent = cns + ' 🪙';
+        document.getElementById('win').classList.add('show');
+      }
+    }
+  }
+  ren.render(scene, cam);
+}
+init(lvl); loop();
+</script>
+</body>
+</html>
+
